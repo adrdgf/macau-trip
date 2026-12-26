@@ -1,0 +1,1269 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#123A5C">
+<title>마카오 3박 4일 가족 여행 · 동선 지도</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<style>
+:root {
+  --ground: #F4F6F8;
+  --card: #FFFFFF;
+  --fill: #F1F3F5;
+  --text: #121418;
+  --quiet: #5F6672;
+  --faint: #939AA5;
+  --line: rgba(18, 20, 24, .08);
+  --key: #121418;
+  --on-key: #FFFFFF;
+  --accent: #0E7490;
+  --accent-soft: #E0F2F7;
+  --red: #D93025;
+  --amber: #B45309;
+  --green: #15803D;
+  --shadow: 0 8px 24px rgba(15, 23, 42, .10);
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --ground: #0F1115;
+    --card: #1A1D23;
+    --fill: #232730;
+    --text: #F2F4F7;
+    --quiet: #B0B7C3;
+    --faint: #79808C;
+    --line: rgba(255, 255, 255, .09);
+    --key: #F2F4F7;
+    --on-key: #121418;
+    --accent: #38BDF8;
+    --accent-soft: rgba(56, 189, 248, .14);
+    --red: #F28B82;
+    --amber: #FBBF24;
+    --green: #6EE7A0;
+    --shadow: 0 10px 28px rgba(0, 0, 0, .45);
+  }
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  background: var(--ground);
+  color: var(--text);
+  font-family: system-ui, -apple-system, "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", sans-serif;
+  font-variant-numeric: tabular-nums;
+  word-break: keep-all;
+  overflow-wrap: break-word;
+  -webkit-tap-highlight-color: transparent;
+  line-height: 1.45;
+  padding-bottom: calc(28px + env(safe-area-inset-bottom));
+}
+button, input, a { font: inherit; }
+a { color: inherit; }
+.hidden { display: none !important; }
+
+.wrap {
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: 14px 12px 0;
+  display: grid;
+  gap: 12px;
+}
+
+/* ── Hero ─────────────────────────────── */
+.hero {
+  position: relative;
+  overflow: hidden;
+  border-radius: 22px;
+  padding: 20px 18px 18px;
+  color: #FFFFFF;
+  background:
+    radial-gradient(120% 130% at 100% 0%, rgba(45, 212, 191, .55) 0%, rgba(45, 212, 191, 0) 55%),
+    radial-gradient(90% 120% at 0% 100%, rgba(251, 191, 36, .28) 0%, rgba(251, 191, 36, 0) 55%),
+    linear-gradient(135deg, #0F2A47 0%, #0E5670 52%, #0E7490 100%);
+  box-shadow: var(--shadow);
+}
+.hero-kicker {
+  margin: 0 0 6px;
+  font-size: 12.5px;
+  font-weight: 600;
+  letter-spacing: .01em;
+  color: rgba(255, 255, 255, .82);
+}
+.hero-title {
+  margin: 0;
+  font-size: clamp(22px, 5.2vw, 30px);
+  font-weight: 800;
+  line-height: 1.15;
+  letter-spacing: -.02em;
+  text-wrap: balance;
+}
+.hero-meta {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 14px;
+}
+.hero-pill {
+  background: rgba(255, 255, 255, .13);
+  border: 1px solid rgba(255, 255, 255, .14);
+  border-radius: 12px;
+  padding: 8px 12px 6px;
+  min-width: 0;
+  backdrop-filter: blur(4px);
+}
+.hero-pill label {
+  display: block;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: rgba(255, 255, 255, .74);
+  margin-bottom: 2px;
+}
+.hero-pill input {
+  width: 100%;
+  appearance: none;
+  background: transparent;
+  border: 0;
+  color: #FFFFFF;
+  font-size: 14px;
+  font-weight: 600;
+  padding: 3px 0;
+  outline: none;
+}
+.hero-pill input::placeholder { color: rgba(255, 255, 255, .5); font-weight: 400; font-size: 13px; }
+.hero-pill:focus-within { border-color: rgba(255, 255, 255, .55); }
+.hero-progress {
+  margin-top: 12px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.track {
+  flex: 1;
+  height: 6px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, .22);
+  overflow: hidden;
+}
+.track-fill {
+  height: 100%;
+  background: #FFFFFF;
+  border-radius: 999px;
+  transition: width 220ms ease-out;
+}
+.hero-pct { font-size: 13px; font-weight: 700; white-space: nowrap; }
+
+/* ── Tabs ─────────────────────────────── */
+.tabs {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding: 2px 2px 4px;
+  -webkit-overflow-scrolling: touch;
+}
+.tabs::-webkit-scrollbar { display: none; }
+.tab {
+  appearance: none;
+  border: 1px solid var(--line);
+  background: var(--card);
+  color: var(--quiet);
+  border-radius: 999px;
+  min-height: 42px;
+  padding: 0 15px;
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: transform 120ms ease-out, background-color 150ms ease-out, color 150ms ease-out;
+}
+.tab:active { transform: scale(.97); }
+.tab.active { background: var(--key); color: var(--on-key); border-color: transparent; }
+.tab .tab-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; vertical-align: 1px; }
+
+/* ── Layout ───────────────────────────── */
+.layout { display: flex; flex-direction: column; gap: 12px; }
+.col { min-width: 0; display: grid; gap: 12px; }
+
+.card {
+  background: var(--card);
+  border-radius: 20px;
+  padding: 16px;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, .04);
+}
+
+/* ── Map card ─────────────────────────── */
+.map-card { display: grid; gap: 10px; }
+.map-title { margin: 0; font-size: 17px; font-weight: 800; letter-spacing: -.01em; }
+.map-sub { margin: 3px 0 0; font-size: 12.5px; color: var(--quiet); }
+.map-wrap { border-radius: 14px; overflow: hidden; background: var(--fill); }
+.map { width: 100%; height: clamp(210px, 36vh, 360px); z-index: 1; }
+.map-info { display: grid; gap: 4px; padding: 0 2px; }
+.map-place-title { font-size: 15px; font-weight: 700; line-height: 1.3; }
+.map-place-meta { font-size: 12.5px; color: var(--quiet); line-height: 1.4; }
+.btn-row { display: flex; gap: 8px; margin-top: 6px; flex-wrap: wrap; }
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 0 14px;
+  border-radius: 11px;
+  text-decoration: none;
+  font-size: 13.5px;
+  font-weight: 700;
+  border: 0;
+  cursor: pointer;
+  transition: transform 120ms ease-out;
+  flex: 1 1 auto;
+  text-align: center;
+}
+.btn:active { transform: scale(.97); }
+.btn-primary { background: var(--key); color: var(--on-key); }
+.btn-secondary { background: var(--fill); color: var(--text); }
+.btn.disabled { opacity: .4; pointer-events: none; }
+
+/* ── Schedule card ────────────────────── */
+.section-head { margin-bottom: 10px; }
+.section-title { margin: 0; font-size: 18px; font-weight: 800; line-height: 1.28; letter-spacing: -.01em; text-wrap: balance; }
+.section-sub { margin: 4px 0 0; font-size: 13px; color: var(--quiet); }
+
+.day-route-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 14px;
+  margin-bottom: 10px;
+  border-radius: 12px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: 13.5px;
+  font-weight: 700;
+  text-decoration: none;
+  text-align: center;
+  transition: transform 120ms ease-out;
+}
+.day-route-btn:active { transform: scale(.98); }
+.day-route-btn svg { width: 17px; height: 17px; flex-shrink: 0; }
+
+.stop-list { display: grid; gap: 8px; }
+.stop-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  background: var(--fill);
+  border-radius: 13px;
+  padding: 11px 10px 11px 12px;
+  min-height: 56px;
+  cursor: pointer;
+  border: 1.5px solid transparent;
+  transition: border-color 140ms ease-out, background-color 140ms ease-out;
+}
+.stop-row.selected {
+  border-color: var(--key);
+  background: var(--card);
+}
+.check-btn {
+  appearance: none;
+  width: 26px;
+  height: 26px;
+  margin: 8px 0 0;
+  flex-shrink: 0;
+  border-radius: 8px;
+  border: 1.5px solid var(--quiet);
+  background: transparent;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  padding: 0;
+  position: relative;
+  color: var(--on-key);
+  transition: transform 120ms ease-out, background-color 150ms ease-out;
+}
+.check-btn::after { content: ""; position: absolute; inset: -9px; }
+.check-btn:active { transform: scale(.94); }
+.check-btn.done { background: var(--key); border-color: var(--key); }
+.check-btn svg { width: 15px; height: 15px; opacity: 0; }
+.check-btn.done svg { opacity: 1; }
+
+.stop-main { flex: 1; min-width: 0; padding: 1px 0; cursor: pointer; }
+.stop-top { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.stop-num {
+  display: inline-grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--num, var(--accent));
+  color: #FFFFFF;
+  font-size: 11.5px;
+  font-weight: 800;
+  flex-shrink: 0;
+}
+.stop-time { font-size: 12px; font-weight: 700; color: var(--quiet); }
+.stop-tag { font-size: 12px; font-weight: 600; color: var(--quiet); }
+.stop-tag.warn { color: var(--amber); }
+.stop-name { margin: 5px 0 0; font-size: 15px; font-weight: 700; line-height: 1.32; }
+.stop-row.is-done .stop-name { color: var(--quiet); text-decoration: line-through; }
+.stop-note { margin: 4px 0 0; font-size: 13px; line-height: 1.45; color: var(--quiet); }
+.map-pin-btn {
+  appearance: none;
+  border: 0;
+  background: var(--card);
+  color: var(--text);
+  border-radius: 10px;
+  min-width: 42px;
+  min-height: 42px;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: transform 120ms ease-out;
+}
+.map-pin-btn:active { transform: scale(.95); }
+.map-pin-btn svg { width: 20px; height: 20px; }
+
+.leg-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 0 4px 0 12px;
+  margin: -3px 0;
+  font-size: 12px;
+  color: var(--quiet);
+}
+.leg-info { flex: 1; min-width: 0; }
+.leg-link {
+  color: var(--text);
+  font-weight: 700;
+  text-decoration: none;
+  padding: 0 11px;
+  border-radius: 999px;
+  background: var(--fill);
+  min-height: 30px;
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+  font-size: 12px;
+}
+.leg-link:active { transform: scale(.96); }
+
+.all-day { display: grid; gap: 8px; }
+.all-day + .all-day { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--line); }
+.all-day-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.all-day-head .section-title { font-size: 15.5px; flex: 1 1 auto; }
+.all-route-mini {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--accent);
+  text-decoration: none;
+  background: var(--accent-soft);
+  border-radius: 999px;
+  padding: 6px 10px;
+  white-space: nowrap;
+}
+.day-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--c); flex-shrink: 0; }
+
+/* ── Prep checklist ───────────────────── */
+.prep-progress { font-size: 12.5px; font-weight: 700; color: var(--quiet); margin-top: 2px; }
+.prep-list { display: grid; gap: 8px; margin-top: 12px; }
+.prep-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 52px;
+  padding: 10px 12px;
+  background: var(--fill);
+  border-radius: 13px;
+  cursor: pointer;
+  border: 1.5px solid transparent;
+  transition: transform 120ms ease-out;
+}
+.prep-item:active { transform: scale(.985); }
+.prep-item .check-btn { margin: 0; }
+.prep-text { flex: 1; min-width: 0; }
+.prep-title { font-size: 14px; font-weight: 700; }
+.prep-item.is-done .prep-title { color: var(--quiet); text-decoration: line-through; }
+.prep-desc { font-size: 12.5px; color: var(--quiet); margin-top: 2px; }
+
+/* ── Leaflet custom ───────────────────── */
+.num-icon { background: transparent; border: 0; }
+.pin {
+  width: 30px;
+  height: 30px;
+  margin: 2px auto 0;
+  border-radius: 50% 50% 50% 0;
+  transform: rotate(-45deg);
+  background: var(--pin);
+  border: 2.5px solid #FFFFFF;
+  box-shadow: 0 3px 8px rgba(0, 0, 0, .32);
+  display: grid;
+  place-items: center;
+  transition: transform 140ms ease-out, box-shadow 140ms ease-out;
+}
+.pin span {
+  transform: rotate(45deg);
+  color: #FFFFFF;
+  font-weight: 800;
+  font-size: 13px;
+  line-height: 1;
+  font-family: inherit;
+}
+.num-icon.active .pin {
+  transform: rotate(-45deg) scale(1.28);
+  box-shadow: 0 0 0 5px rgba(14, 116, 144, .22), 0 5px 12px rgba(0, 0, 0, .4);
+}
+.leaflet-container { font-family: inherit; background: #E8EDF0; }
+.leaflet-popup-content-wrapper { border-radius: 16px; box-shadow: 0 12px 30px rgba(0, 0, 0, .25); }
+.leaflet-popup-content { margin: 14px 15px; min-width: 210px; line-height: 1.42; }
+.leaflet-popup-tip { box-shadow: none; }
+
+.pop { display: grid; gap: 6px; }
+.pop-top { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.pop-badge {
+  font-size: 11.5px;
+  font-weight: 800;
+  color: #FFFFFF;
+  background: var(--c);
+  border-radius: 999px;
+  padding: 2px 9px;
+}
+.pop-time { font-size: 12px; font-weight: 700; color: #5F6672; }
+.pop-name { font-size: 15.5px; font-weight: 800; line-height: 1.3; color: #121418; }
+.pop-row { display: flex; gap: 8px; font-size: 12.5px; color: #3B4250; }
+.pop-row .k { flex-shrink: 0; width: 30px; font-weight: 700; color: #6B7280; }
+.pop-note { font-size: 12.5px; color: #3B4250; }
+.pop-leg { font-size: 12px; font-weight: 600; color: #0E7490; }
+.pop-links { display: flex; gap: 6px; margin-top: 4px; flex-wrap: wrap; }
+.pop-btn {
+  flex: 1 1 auto;
+  text-align: center;
+  text-decoration: none;
+  font-size: 12.5px;
+  font-weight: 700;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: #F1F3F5;
+  color: #121418;
+  white-space: nowrap;
+}
+.pop-primary { background: #121418; color: #FFFFFF; }
+
+.foot {
+  text-align: center;
+  font-size: 11.5px;
+  color: var(--faint);
+  padding: 6px 8px 0;
+}
+.foot a { color: inherit; }
+
+/* ── Mobile: sticky map on top ────────── */
+@media (max-width: 859px) {
+  .col-map {
+    order: -1;
+    position: sticky;
+    top: calc(4px + env(safe-area-inset-top));
+    z-index: 700;
+  }
+  .map-card {
+    padding: 8px;
+    border-radius: 18px;
+    box-shadow: 0 10px 26px rgba(15, 23, 42, .18);
+    gap: 8px;
+  }
+  .map-card .map-head { display: none; }
+  .map { height: clamp(200px, 34vh, 340px); }
+  .map-info { padding: 0 4px 2px; }
+  .map-place-title { font-size: 14px; }
+  .map-place-meta { display: none; }
+  .btn-row { margin-top: 2px; }
+  .btn { min-height: 38px; font-size: 13px; }
+}
+
+/* ── Desktop ──────────────────────────── */
+@media (min-width: 860px) {
+  .wrap { padding: 20px 20px 0; gap: 14px; }
+  .hero { padding: 26px 26px 22px; }
+  .hero-meta { max-width: 640px; }
+  .layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+    gap: 14px;
+    align-items: start;
+  }
+  .col-map { position: sticky; top: 16px; }
+  .map { height: clamp(340px, 52vh, 480px); }
+  .card { padding: 18px; }
+  .map-card { padding: 16px; }
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="hero">
+    <p class="hero-kicker">2027.01.24(일) – 01.27(수) · 4인 가족 · 쇼핑·맛집·관광 중심 · 홍콩 당일치기 없음</p>
+    <h1 class="hero-title">마카오 3박 4일 가족 여행</h1>
+    <div class="hero-meta">
+      <div class="hero-pill">
+        <label for="flightIn">도착 / 출발 항공편</label>
+        <input id="flightIn" type="text" placeholder="예: 1/24 12:30 도착 · 1/27 14:00 출발">
+      </div>
+      <div class="hero-pill">
+        <label for="hotelInput">확정 숙소</label>
+        <input id="hotelInput" type="text" placeholder="숙소 선택 후 입력 (예: 콘래드 마카오)">
+      </div>
+    </div>
+    <div class="hero-progress">
+      <div class="track"><div class="track-fill" id="progressBar" style="width:0%"></div></div>
+      <span class="hero-pct" id="progressText">0 / 0 완료</span>
+    </div>
+  </header>
+
+  <nav class="tabs" id="dayTabs" aria-label="일정 탭"></nav>
+
+  <div class="layout">
+    <div class="col col-schedule">
+      <section class="card" id="scheduleCard"></section>
+    </div>
+
+    <div class="col col-map">
+      <section class="card map-card">
+        <div class="map-head">
+          <h2 class="map-title" id="mapViewTitle">선택한 일차 동선</h2>
+          <p class="map-sub" id="mapViewSub">핀을 누르면 장소 정보와 길찾기가 열려요</p>
+        </div>
+        <div class="map-wrap"><div id="map" class="map" role="application" aria-label="마카오 여행 동선 지도"></div></div>
+        <div class="map-info">
+          <div class="map-place-title" id="mapPlaceTitle">핀이나 일정 카드를 선택해 주세요</div>
+          <div class="map-place-meta" id="mapPlaceAddr"></div>
+          <div class="map-place-meta" id="mapPlaceHours"></div>
+          <div class="btn-row">
+            <a id="mapOpenLink" class="btn btn-primary disabled" href="#" target="_blank" rel="noopener">Google 지도에서 열기</a>
+            <a id="mapDirLink" class="btn btn-secondary disabled" href="#" target="_blank" rel="noopener">길찾기</a>
+          </div>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <p class="foot">좌표·영업시간·이동시간은 여행 준비 시 maps 검증값 · 지도 © OpenStreetMap contributors © CARTO</p>
+</div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+const DAY_COLORS = { day1: "#0D9488", day2: "#2563EB", day3: "#D97706", day4: "#BE185D" };
+
+const DAYS = [
+  {
+    id: "day1",
+    label: "Day 1 · 1/24(일)",
+    short: "Day 1",
+    title: "도착 & 타이파·코타이 야경",
+    sub: "공항 도착 후 타이파 로컬 거리와 코타이 쇼핑몰을 가볍게 도는 날",
+    stops: [
+      {
+        id: "d1-airport",
+        time: "도착",
+        tag: "이동",
+        name: "마카오 국제공항 도착 및 체크인",
+        note: "입국 후 숙소로 택시 또는 호텔 무료 셔틀 이동 (4인 가족은 택시가 빠르고 편해요).",
+        lat: 22.156065, lng: 113.587729, zoom: 14,
+        addr: "마카오 국제공항",
+        hours: "24시간 운영",
+        url: "https://maps.google.com/?cid=17212380964702814861&g_mp=Cidnb29nbGUubWFwcy5wbGFjZXMudjEuUGxhY2VzLlNlYXJjaFRleHQQAhgEIAA"
+      },
+      {
+        id: "d1-cunha",
+        time: "오후",
+        tag: "맛집 · 구경",
+        name: "타이파 빌리지 (쿤하 거리)",
+        note: "파스텔톤 포르투갈 골목 구경, 세라두라 푸딩·어묵·아몬드 쿠키 간식 투어.",
+        lat: 22.153535, lng: 113.556999, zoom: 16,
+        addr: "R. do Cunha, 마카오",
+        hours: "상점가 · 보통 11:00~21:00",
+        url: "https://maps.google.com/?cid=10391189267319925716&g_mp=Cidnb29nbGUubWFwcy5wbGFjZXMudjEuUGxhY2VzLlNlYXJjaFRleHQQAhgEIAA",
+        fromPrev: { mode: "driving", label: "택시 약 11분 (3.6km)" }
+      },
+      {
+        id: "d1-antonio",
+        time: "저녁",
+        tag: "맛집",
+        name: "안토니오 마카오 (포르투갈 요리)",
+        note: "타이파 빌리지 대표 매캐니즈·포르투갈 가족 외식. 해산물 밥·대구 크로켓 추천.",
+        lat: 22.152795, lng: 113.556545, zoom: 16,
+        addr: "R. dos Clerigos, 18A-18B, 마카오",
+        hours: "매일 11:00 ~ 22:00",
+        url: "https://maps.google.com/?cid=6069316082500052466&g_mp=Cidnb29nbGUubWFwcy5wbGFjZXMudjEuUGxhY2VzLlNlYXJjaFRleHQQAhgEIAA",
+        fromPrev: { mode: "walking", label: "도보 약 2분 (100m)" }
+      },
+      {
+        id: "d1-venetian",
+        time: "밤",
+        tag: "쇼핑 · 야경",
+        name: "베네시안 & 런더너 코타이 야경 산책",
+        note: "그랜드 커낼 숍스 쇼핑 구경 후 런더너 빅벤·파리지앵 에펠탑 외부 야경 감상.",
+        lat: 22.147033, lng: 113.559839, zoom: 15,
+        addr: "Estrada da Baia de Nossa Senhora da Esperanca, 마카오",
+        hours: "쇼핑몰 보통 10:00 ~ 23:00 (리조트 24시간)",
+        url: "https://maps.google.com/?cid=6036232258861821615&g_mp=Cidnb29nbGUubWFwcy5wbGFjZXMudjEuUGxhY2VzLlNlYXJjaFRleHQQAhgEIAA",
+        fromPrev: { mode: "driving", label: "택시 약 7분 (2.8km)" }
+      }
+    ]
+  },
+  {
+    id: "day2",
+    label: "Day 2 · 1/25(월)",
+    short: "Day 2",
+    title: "마카오 반도 세계유산 & 로컬 맛집",
+    sub: "마카오 박물관은 월요일 휴무라 성 바울 성당·세나도·아마 사원·타워 중심으로 구성",
+    stops: [
+      {
+        id: "d2-stpaul",
+        time: "오전",
+        tag: "관광 · 월요일 체크",
+        warn: true,
+        name: "세인트 폴 성당 유적 & 몬테 요새 성곽",
+        note: "성당 앞 계단 포토 스팟과 성곽 전망. 옆 마카오 박물관 실내는 월요일 휴무예요.",
+        lat: 22.197456, lng: 113.540865, zoom: 16,
+        addr: "Calcada de São Paulo, 마카오",
+        hours: "성당 유적 09:00 ~ 18:00 (박물관은 월요일 휴무)",
+        url: "https://maps.google.com/?cid=17800727025982396764&g_mp=Cidnb29nbGUubWFwcy5wbGFjZXMudjEuUGxhY2VzLlNlYXJjaFRleHQQAhgEIAA"
+      },
+      {
+        id: "d2-wongchikei",
+        time: "점심",
+        tag: "맛집",
+        name: "웡치케이 (세나도 광장)",
+        note: "완탕면·새우알 볶음면(로우미엔) 유명 맛집. 웨이팅 줄이 있어 오전 11:30 전 방문 추천.",
+        lat: 22.194204, lng: 113.540212, zoom: 16,
+        addr: "17 Largo do Senado, 마카오",
+        hours: "매일 09:30 ~ 21:30",
+        url: "https://maps.google.com/?cid=13377562128491847975&g_mp=Cidnb29nbGUubWFwcy5wbGFjZXMudjEuUGxhY2VzLlNlYXJjaFRleHQQAhgEIAA",
+        fromPrev: { mode: "walking", label: "도보 약 6분 (0.5km)" }
+      },
+      {
+        id: "d2-senado",
+        time: "오후 초반",
+        tag: "관광 · 쇼핑",
+        name: "세나도 광장 & 육포 거리 구경",
+        note: "성 도미니크 성당, 자비의 성채, 육포·아몬드 쿠키 거리 시식 및 기념품 구경.",
+        lat: 22.193533, lng: 113.539759, zoom: 16,
+        addr: "11 Largo do Senado, 마카오",
+        hours: "24시간 개방 (상점 보통 10:00~21:00)",
+        url: "https://maps.google.com/?cid=17120203641749593079&g_mp=Cidnb29nbGUubWFwcy5wbGFjZXMudjEuUGxhY2VzLlNlYXJjaFRleHQQAhgEIAA",
+        fromPrev: { mode: "walking", label: "도보 1분 (바로 앞)" }
+      },
+      {
+        id: "d2-margaret",
+        time: "간식",
+        tag: "맛집",
+        name: "마가렛 카페 이 나타 (에그타르트)",
+        note: "세나도 근처 필수 간식! 수요일 휴무라 월요일 방문이 딱 좋아요 (16:30 마감 주의).",
+        lat: 22.191803, lng: 113.541854, zoom: 16,
+        addr: "66 Patio do Cmte. Mata e Oliveira, 마카오",
+        hours: "월·화·목·금 08:30 ~ 16:30 (수 휴무)",
+        url: "https://maps.google.com/?cid=3931884725836713897&g_mp=Cidnb29nbGUubWFwcy5wbGFjZXMudjEuUGxhY2VzLlNlYXJjaFRleHQQAhgEIAA",
+        fromPrev: { mode: "walking", label: "도보 약 4분 (300m)" }
+      },
+      {
+        id: "d2-ama",
+        time: "오후 후반",
+        tag: "관광",
+        name: "마카오 타워 & 아마 사원",
+        note: "마카오 타워 전망대에서 일몰 감상 후 유네스코 문화유산 아마 사원으로 이동.",
+        lat: 22.180067, lng: 113.536837, zoom: 15,
+        addr: "마카오 타워 · 아마 사원",
+        hours: "마카오 타워 10:00 ~ 20:00 / 아마 사원 07:00 ~ 18:00",
+        url: "https://maps.google.com/?cid=3749908237214096560&g_mp=Cidnb29nbGUubWFwcy5wbGFjZXMudjEuUGxhY2VzLlNlYXJjaFRleHQQAhgEIAA",
+        fromPrev: { mode: "driving", label: "택시 약 8분 (3.3km)" }
+      },
+      {
+        id: "d2-alorcha",
+        time: "저녁",
+        tag: "맛집 · 평점 4.3",
+        name: "알로르샤 (A Lorcha · 포르투갈 요리)",
+        note: "아마 사원 바로 옆 대표 포르투갈 맛집. 해산물 밥·바칼라우(대구 요리) 추천 (화요일 휴무라 월요일 방문 딱 좋아요).",
+        lat: 22.187040, lng: 113.531157, zoom: 16,
+        addr: "아마 사원 인근, 마카오",
+        hours: "월 12:30~15:00, 18:30~22:30 (화 휴무)",
+        url: "https://maps.google.com/?cid=3334520433373110240&g_mp=Cidnb29nbGUubWFwcy5wbGFjZXMudjEuUGxhY2VzLlNlYXJjaFRleHQQAhgEIAA",
+        fromPrev: { mode: "driving", label: "택시 약 9분 (3.4km)" }
+      },
+      {
+        id: "d2-fisherman",
+        time: "밤",
+        tag: "구경 · 야경",
+        name: "마카오 피셔맨스워프 야경 산책",
+        note: "식사 후 로마 콜로세움 테마 해변 산책로에서 야경 구경하고 코타이 숙소 복귀.",
+        lat: 22.193233, lng: 113.556055, zoom: 15,
+        addr: "Av. Dr. Sun Yat Sen, 마카오",
+        hours: "24시간 개방",
+        url: "https://maps.google.com/?cid=2736825847335040577&g_mp=Cidnb29nbGUubWFwcy5wbGFjZXMudjEuUGxhY2VzLlNlYXJjaFRleHQQAhgEIAA",
+        fromPrev: { mode: "driving", label: "택시 약 7분 (4.2km)" }
+      }
+    ]
+  },
+  {
+    id: "day3",
+    label: "Day 3 · 1/26(화)",
+    short: "Day 3",
+    title: "콜로안 빌리지 & 코타이 쇼핑·분수쇼",
+    sub: "한적한 남부 어촌 마을과 검증된 중식 맛집·대형 쇼핑몰·무료 케이블카 코스",
+    stops: [
+      {
+        id: "d3-lordstow",
+        time: "오전",
+        tag: "맛집 · 관광 · 평점 4.5",
+        name: "콜로안 빌리지 & 로드 스토우즈 본점",
+        note: "원조 에그타르트 본점에서 아침 간식 후 성 프란시스 자비에르 성당·바닷가 산책.",
+        lat: 22.118130, lng: 113.551330, zoom: 16,
+        addr: "1 Rua do Tassara, Coloane, 마카오",
+        hours: "매일 07:00 ~ 21:00",
+        url: "https://maps.google.com/?cid=3610059212574732446&g_mp=Cidnb29nbGUubWFwcy5wbGFjZXMudjEuUGxhY2VzLlNlYXJjaFRleHQQAhgEIAA"
+      },
+      {
+        id: "d3-north",
+        time: "점심",
+        tag: "맛집 · 평점 4.7",
+        name: "북방관 (베네시안 마카오 1층)",
+        note: "마카오 1티어 가족 중식당! 탄탄면·꿔바로우·마파두부·가지튀김 추천 (4인 가족 식사 최고).",
+        lat: 22.148417, lng: 113.562421, zoom: 16,
+        addr: "Shop 1015, Level 1, The Venetian Macao",
+        hours: "매일 11:00 ~ 23:00",
+        url: "https://maps.google.com/?cid=16439838980378035686&g_mp=Cidnb29nbGUubWFwcy5wbGFjZXMudjEuUGxhY2VzLlNlYXJjaFRleHQQAhgEIAA",
+        fromPrev: { mode: "driving", label: "택시 약 11분 (4.3km)" }
+      },
+      {
+        id: "d3-galaxy",
+        time: "오후",
+        tag: "쇼핑 · 구경",
+        name: "갤럭시 마카오 쇼핑 & 크리스탈 로비 쇼",
+        note: "브로드웨이 팀호완은 폐업해 베네시안에서 식사 후 이동! 대형 쇼핑몰 구경과 로비 다이아몬드 쇼.",
+        lat: 22.146956, lng: 113.556667, zoom: 15,
+        addr: "Galaxy Macau, 마카오",
+        hours: "쇼핑몰 10:00 ~ 23:00 (금·토 24:00)",
+        url: "https://maps.google.com/?cid=4405906347765313722&g_mp=Cidnb29nbGUubWFwcy5wbGFjZXMudjEuUGxhY2VzLlNlYXJjaFRleHQQAhgEIAA",
+        fromPrev: { mode: "walking", label: "도보 약 18분 (또는 셔틀/택시 3분)" }
+      },
+      {
+        id: "d3-studiocity",
+        time: "오후 후반",
+        tag: "구경 · 쇼핑",
+        name: "스튜디오 시티 (8자 관람차 골든 릴)",
+        note: "파리지앵 에펠탑 포토존을 지나 스튜디오 시티 쇼핑·골든 릴 관람.",
+        lat: 22.141063, lng: 113.561774, zoom: 15,
+        addr: "Estr. do Istmo, 마카오",
+        hours: "24시간 운영 (어트랙션 오후 운영)",
+        url: "https://maps.google.com/?cid=13886270467613543933&g_mp=Cidnb29nbGUubWFwcy5wbGFjZXMudjEuUGxhY2VzLlNlYXJjaFRleHQQAhgEIAA",
+        fromPrev: { mode: "walking", label: "도보 약 20분 (또는 경전철 1정거장)" }
+      },
+      {
+        id: "d3-skycab",
+        time: "저녁 · 야경",
+        tag: "야경 · 필수",
+        name: "윈 팰리스 스카이캡 케이블카 & 분수쇼",
+        note: "16:00부터 무료 탑승 가능! 케이블카 위에서 호수 분수쇼 감상.",
+        lat: 22.148083, lng: 113.569461, zoom: 16,
+        addr: "Wynn Palace, 마카오",
+        hours: "일~목 16:00 ~ 22:00 / 금·토 16:00 ~ 24:00",
+        url: "https://maps.google.com/?cid=12471275414081920489&g_mp=Cidnb29nbGUubWFwcy5wbGFjZXMudjEuUGxhY2VzLlNlYXJjaFRleHQQAhgEIAA",
+        fromPrev: { mode: "driving", label: "택시 약 6분 (2.1km)" }
+      },
+      {
+        id: "d3-dintaifung",
+        time: "저녁 식사",
+        tag: "맛집 · 평점 3.9",
+        name: "딘타이펑 (시티 오브 드림즈 2층)",
+        note: "윈 팰리스 바로 건너편! 샤오롱바오·새우볶음밥·우육면 등 호불호 없는 가족 저녁.",
+        lat: 22.148725, lng: 113.567339, zoom: 16,
+        addr: "City of Dreams, Level 2, 마카오",
+        hours: "매일 12:00 ~ 22:00",
+        url: "https://maps.google.com/?cid=1280237975701720970&g_mp=Cidnb29nbGUubWFwcy5wbGFjZXMudjEuUGxhY2VzLlNlYXJjaFRleHQQAhgEIAA",
+        fromPrev: { mode: "walking", label: "도보 약 3분 (맞은편)" }
+      }
+    ]
+  },
+  {
+    id: "day4",
+    label: "Day 4 · 1/27(수)",
+    short: "Day 4",
+    title: "로컬 브런치·기념품 쇼핑 & 귀국",
+    sub: "체크아웃 후 타이파 노포 브런치와 마지막 쇼핑을 마치고 공항으로 이동하는 날",
+    stops: [
+      {
+        id: "d4-seikee",
+        time: "오전 브런치",
+        tag: "맛집 · 평점 4.2",
+        name: "세이 키 카페 (타이파 · 돼지갈비번)",
+        note: "1965년 시작 로컬 노포! 바삭한 주빠빠오(돼지갈비번)와 아이스 밀크티로 가볍게 브런치.",
+        lat: 22.154722, lng: 113.556299, zoom: 16,
+        addr: "1 Largo dos Bombeiros, 마카오",
+        hours: "매일 10:30 ~ 18:30",
+        url: "https://maps.google.com/?cid=11654418999970023461&g_mp=Cidnb29nbGUubWFwcy5wbGFjZXMudjEuUGxhY2VzLlNlYXJjaFRleHQQAhgEIAA"
+      },
+      {
+        id: "d4-londoner",
+        time: "오전 후반",
+        tag: "쇼핑",
+        name: "런더너·베네시안 마지막 기념품 쇼핑",
+        note: "코이케이 베이커리 아몬드 쿠키·에그롤, 차(Tea), 면세 쇼핑 마무리.",
+        lat: 22.145848, lng: 113.565375, zoom: 15,
+        addr: "The Londoner Macao, 마카오",
+        hours: "쇼핑몰 10:00 ~ 23:00",
+        url: "https://maps.google.com/?cid=7465253122926234584&g_mp=Cidnb29nbGUubWFwcy5wbGFjZXMudjEuUGxhY2VzLlNlYXJjaFRleHQQAhgEIAA",
+        fromPrev: { mode: "driving", label: "택시 약 9분 (2.9km)" }
+      },
+      {
+        id: "d4-airport",
+        time: "출발",
+        tag: "이동",
+        name: "마카오 국제공항 출발",
+        note: "출발 2시간 반 전 공항 도착 권장 (코타이에서 택시 약 13분 거리).",
+        lat: 22.156065, lng: 113.587729, zoom: 14,
+        addr: "마카오 국제공항",
+        hours: "24시간 운영",
+        url: "https://maps.google.com/?cid=17212380964702814861&g_mp=Cidnb29nbGUubWFwcy5wbGFjZXMudjEuUGxhY2VzLlNlYXJjaFRleHQQAhgEIAA",
+        fromPrev: { mode: "driving", label: "택시 약 13분 (5.4km)" }
+      }
+    ]
+  },
+  {
+    id: "prep",
+    label: "준비 · 팁",
+    title: "4인 가족 준비물 & 현지 팁",
+    sub: "1월 말 마카오(13~19°C) 기준 가족 여행 체크리스트",
+    preps: [
+      { id: "p-passport", title: "여권 4인분 (유효기간 6개월 이상)", desc: "항공권 영문명·여권번호 일치 여부 확인" },
+      { id: "p-adapter", title: "영국식 3구(G타입) 멀티어댑터", desc: "마카오 콘센트는 220V 영국식 3핀이 표준이에요" },
+      { id: "p-money", title: "홍콩달러(HKD) 또는 트래블카드 + 소액 현금", desc: "마카오(MOP)에서 HKD 1:1 호환, 윙치케이·마가렛 등 현금 필요한 곳 있음" },
+      { id: "p-clothes", title: "가벼운 패딩·가디건 + 편한 운동화", desc: "1월 말 낮 18도, 밤·실내 에어컨은 쌀쌀하고 많이 걸어야 해요" },
+      { id: "p-esim", title: "마카오 eSIM / 유심 (또는 로밍)", desc: "구글 지도·번역·메신저용 데이터 준비" },
+      { id: "p-taxi", title: "이동 팁: 4인 가족은 택시 + 호텔 무료 셔틀", desc: "인원이 4명이라 버스 4인 요금과 택시비가 비슷하고 이동이 훨씬 편해요" }
+    ]
+  }
+];
+
+const CHECK_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>';
+const PIN_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"></path><circle cx="12" cy="10" r="3"></circle></svg>';
+const ROUTE_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l19-9-9 19-2-8-8-2z"></path></svg>';
+
+function esc(s) {
+  return String(s).replace(/[&<>"']/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch]));
+}
+
+let activeTab = localStorage.getItem("macau_tab_v2") || "day1";
+if (!DAYS.some(d => d.id === activeTab)) activeTab = "day1";
+let selectedStopId = null;
+
+/* ── localStorage ──────────────────────── */
+const flightInEl = document.getElementById("flightIn");
+const hotelInputEl = document.getElementById("hotelInput");
+flightInEl.value = localStorage.getItem("macau_flight_info") || "";
+hotelInputEl.value = localStorage.getItem("macau_hotel_name") || "";
+flightInEl.addEventListener("input", () => localStorage.setItem("macau_flight_info", flightInEl.value));
+hotelInputEl.addEventListener("input", () => localStorage.setItem("macau_hotel_name", hotelInputEl.value));
+
+function isDone(id) { return localStorage.getItem("macau_done_" + id) === "1"; }
+function toggleDone(id) {
+  localStorage.setItem("macau_done_" + id, isDone(id) ? "0" : "1");
+  updateProgress();
+  renderSchedule();
+  updateRowSelection();
+}
+function updateProgress() {
+  const allStops = DAYS.filter(d => d.stops).flatMap(d => d.stops);
+  const doneCount = allStops.filter(s => isDone(s.id)).length;
+  const pct = allStops.length ? Math.round((doneCount / allStops.length) * 100) : 0;
+  document.getElementById("progressBar").style.width = pct + "%";
+  document.getElementById("progressText").textContent = `${doneCount} / ${allStops.length} 완료`;
+}
+
+/* ── Helpers ───────────────────────────── */
+function dayById(id) { return DAYS.find(d => d.id === id); }
+function findStop(id) {
+  for (const day of DAYS) {
+    if (!day.stops) continue;
+    const idx = day.stops.findIndex(s => s.id === id);
+    if (idx >= 0) return { day, stop: day.stops[idx], idx };
+  }
+  return null;
+}
+function coord(s) { return `${s.lat.toFixed(6)},${s.lng.toFixed(6)}`; }
+function dirUrl(prev, stop) {
+  const dest = coord(stop);
+  if (prev) {
+    const mode = (stop.fromPrev && stop.fromPrev.mode) || "driving";
+    return `https://www.google.com/maps/dir/?api=1&origin=${coord(prev)}&destination=${dest}&travelmode=${mode}`;
+  }
+  return `https://www.google.com/maps/dir/?api=1&destination=${dest}`;
+}
+function dayRouteUrl(day) {
+  const s = day.stops;
+  const origin = coord(s[0]);
+  const dest = coord(s[s.length - 1]);
+  const waypoints = s.slice(1, -1).map(coord).join("|");
+  let url = `https://www.google.com/maps/dir/?api=1&origin=${origin}&destination=${dest}&travelmode=driving`;
+  if (waypoints) url += `&waypoints=${encodeURIComponent(waypoints)}`;
+  return url;
+}
+
+/* ── Map ───────────────────────────────── */
+const map = L.map("map", { zoomControl: true, scrollWheelZoom: true, minZoom: 10, maxZoom: 19 })
+  .setView([22.152, 113.552], 12);
+L.tileLayer("https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png", {
+  maxZoom: 19,
+  subdomains: "abcd",
+  attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions" target="_blank" rel="noopener">CARTO</a>'
+}).addTo(map);
+
+const routeLayer = L.layerGroup().addTo(map);
+const markerLayer = L.layerGroup().addTo(map);
+let markersById = {};
+
+function makeIcon(n, color) {
+  return L.divIcon({
+    className: "num-icon",
+    html: `<div class="pin" style="--pin:${color}"><span>${n}</span></div>`,
+    iconSize: [34, 40],
+    iconAnchor: [17, 36],
+    popupAnchor: [0, -32]
+  });
+}
+
+function popupHtml(day, stop, idx) {
+  const prev = idx > 0 ? day.stops[idx - 1] : null;
+  const color = DAY_COLORS[day.id] || "#0E7490";
+  const dir = dirUrl(prev, stop);
+  return `<div class="pop">
+    <div class="pop-top">
+      <span class="pop-badge" style="--c:${color}">${esc(day.short)} · ${idx + 1}</span>
+      <span class="pop-time">${esc(stop.time)}</span>
+    </div>
+    <div class="pop-name">${esc(stop.name)}</div>
+    <div class="pop-row"><span class="k">주소</span><span>${esc(stop.addr)}</span></div>
+    <div class="pop-row"><span class="k">영업</span><span>${esc(stop.hours)}</span></div>
+    <div class="pop-note">${esc(stop.note)}</div>
+    ${prev ? `<div class="pop-leg">↑ 이전 장소에서 ${esc(stop.fromPrev ? stop.fromPrev.label : "")}</div>` : ""}
+    <div class="pop-links">
+      <a class="pop-btn pop-primary" href="${esc(stop.url)}" target="_blank" rel="noopener">Google 지도에서 열기</a>
+      <a class="pop-btn" href="${esc(dir)}" target="_blank" rel="noopener">길찾기</a>
+    </div>
+  </div>`;
+}
+
+function renderMap() {
+  routeLayer.clearLayers();
+  markerLayer.clearLayers();
+  markersById = {};
+
+  const daysToShow = (activeTab === "all" || activeTab === "prep")
+    ? DAYS.filter(d => d.stops)
+    : DAYS.filter(d => d.id === activeTab);
+
+  const bounds = L.latLngBounds([]);
+
+  daysToShow.forEach(day => {
+    const color = DAY_COLORS[day.id] || "#0E7490";
+    const latlngs = day.stops.map(s => [s.lat, s.lng]);
+    if (latlngs.length > 1) {
+      L.polyline(latlngs, {
+        color, weight: 4, opacity: .8, lineJoin: "round", lineCap: "round"
+      }).addTo(routeLayer);
+    }
+    day.stops.forEach((stop, idx) => {
+      const m = L.marker([stop.lat, stop.lng], {
+        icon: makeIcon(idx + 1, color),
+        title: stop.name,
+        keyboard: true,
+        zIndexOffset: idx * 10
+      });
+      m.bindPopup(popupHtml(day, stop, idx), { maxWidth: 290, minWidth: 230, closeButton: true, autoPan: true });
+      m.on("click", () => selectStop(stop.id, { scrollRow: true }));
+      m.addTo(markerLayer);
+      markersById[stop.id] = m;
+      bounds.extend([stop.lat, stop.lng]);
+    });
+  });
+
+  if (bounds.isValid()) {
+    map.fitBounds(bounds, { padding: [40, 40], maxZoom: 16, animate: false });
+  }
+  applyMarkerActive();
+  updateInfoStrip();
+  updateRowSelection();
+}
+
+function applyMarkerActive() {
+  Object.keys(markersById).forEach(id => {
+    const el = markersById[id].getElement();
+    if (el) el.classList.toggle("active", id === selectedStopId);
+  });
+}
+
+function updateInfoStrip() {
+  const hit = selectedStopId ? findStop(selectedStopId) : null;
+  const titleEl = document.getElementById("mapPlaceTitle");
+  const addrEl = document.getElementById("mapPlaceAddr");
+  const hoursEl = document.getElementById("mapPlaceHours");
+  const openEl = document.getElementById("mapOpenLink");
+  const dirEl = document.getElementById("mapDirLink");
+  if (!hit) {
+    titleEl.textContent = "핀이나 일정 카드를 선택해 주세요";
+    addrEl.textContent = "";
+    hoursEl.textContent = "";
+    openEl.classList.add("disabled");
+    dirEl.classList.add("disabled");
+    openEl.setAttribute("href", "#");
+    dirEl.setAttribute("href", "#");
+    return;
+  }
+  const { day, stop, idx } = hit;
+  const prev = idx > 0 ? day.stops[idx - 1] : null;
+  titleEl.textContent = `${day.short} · ${idx + 1}. ${stop.name}`;
+  addrEl.textContent = stop.addr;
+  hoursEl.textContent = stop.hours;
+  openEl.classList.remove("disabled");
+  dirEl.classList.remove("disabled");
+  openEl.setAttribute("href", stop.url);
+  dirEl.setAttribute("href", dirUrl(prev, stop));
+}
+
+function updateRowSelection() {
+  document.querySelectorAll("#scheduleCard .stop-row").forEach(r => {
+    r.classList.toggle("selected", r.dataset.stop === selectedStopId);
+  });
+}
+
+function selectStop(id, opts = {}) {
+  const hit = findStop(id);
+  if (!hit) return;
+  selectedStopId = id;
+  applyMarkerActive();
+  updateInfoStrip();
+  updateRowSelection();
+  const m = markersById[id];
+  if (opts.pan && m) {
+    map.flyTo([hit.stop.lat, hit.stop.lng], Math.min(hit.stop.zoom || 16, 17), { duration: .7 });
+  }
+  if (opts.openPopup && m) m.openPopup();
+  if (opts.scrollRow) {
+    const row = document.querySelector(`#scheduleCard .stop-row[data-stop="${id}"]`);
+    if (row) row.scrollIntoView({ block: "nearest", behavior: "smooth" });
+  }
+}
+
+/* ── Tabs ──────────────────────────────── */
+function tabDefs() {
+  const tabs = [{ id: "all", label: "전체 보기" }];
+  DAYS.filter(d => d.stops).forEach(d => tabs.push({ id: d.id, label: d.label, color: DAY_COLORS[d.id] }));
+  tabs.push({ id: "prep", label: "준비 · 팁" });
+  return tabs;
+}
+
+function renderTabs() {
+  const nav = document.getElementById("dayTabs");
+  nav.innerHTML = "";
+  tabDefs().forEach(t => {
+    const btn = document.createElement("button");
+    btn.className = "tab" + (t.id === activeTab ? " active" : "");
+    btn.type = "button";
+    btn.innerHTML = (t.color ? `<span class="tab-dot" style="background:${t.color}"></span>` : "") + esc(t.label);
+    btn.addEventListener("click", () => setTab(t.id));
+    nav.appendChild(btn);
+  });
+}
+
+function renderMapHeader() {
+  const titleEl = document.getElementById("mapViewTitle");
+  const subEl = document.getElementById("mapViewSub");
+  const day = dayById(activeTab);
+  if (day && day.stops) {
+    titleEl.textContent = day.label;
+    subEl.textContent = `${day.title} · ${day.stops.length}개 장소`;
+  } else if (activeTab === "prep") {
+    titleEl.textContent = "전체 일정 지도";
+    subEl.textContent = "4일 전체 장소를 한눈에 · 핀을 눌러 정보 확인";
+  } else {
+    titleEl.textContent = "전체 일정 지도";
+    subEl.textContent = "일차별 색으로 구분 · 핀을 눌러 장소 정보와 길찾기";
+  }
+}
+
+function setTab(id, opts = {}) {
+  activeTab = id;
+  localStorage.setItem("macau_tab_v2", id);
+  renderTabs();
+  renderMapHeader();
+  renderSchedule();
+  renderMap();
+
+  const day = dayById(id);
+  if (day && day.stops && day.stops.length) {
+    selectStop(day.stops[0].id, { openPopup: true });
+  } else if (selectedStopId && markersById[selectedStopId]) {
+    selectStop(selectedStopId);
+  } else {
+    selectedStopId = null;
+    applyMarkerActive();
+    updateInfoStrip();
+  }
+  if (opts.scrollTop) window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+/* ── Schedule rendering ────────────────── */
+function stopList(day) {
+  const list = document.createElement("div");
+  list.className = "stop-list";
+  const color = DAY_COLORS[day.id] || "#0E7490";
+
+  day.stops.forEach((stop, idx) => {
+    if (idx > 0 && stop.fromPrev) {
+      const prev = day.stops[idx - 1];
+      const leg = document.createElement("div");
+      leg.className = "leg-row";
+      leg.innerHTML = `<span class="leg-info">↓ ${esc(stop.fromPrev.label)}</span>` +
+        `<a class="leg-link" href="${esc(dirUrl(prev, stop))}" target="_blank" rel="noopener">길찾기</a>`;
+      list.appendChild(leg);
+    }
+    const done = isDone(stop.id);
+    const row = document.createElement("div");
+    row.className = "stop-row" + (done ? " is-done" : "") + (selectedStopId === stop.id ? " selected" : "");
+    row.dataset.stop = stop.id;
+
+    const chk = document.createElement("button");
+    chk.type = "button";
+    chk.className = "check-btn" + (done ? " done" : "");
+    chk.setAttribute("aria-label", stop.name + " 완료 체크");
+    chk.innerHTML = CHECK_SVG;
+    chk.addEventListener("click", e => {
+      e.stopPropagation();
+      toggleDone(stop.id);
+    });
+
+    const main = document.createElement("div");
+    main.className = "stop-main";
+    main.innerHTML = `
+      <div class="stop-top">
+        <span class="stop-num" style="--num:${color}">${idx + 1}</span>
+        <span class="stop-time">${esc(stop.time)}</span>
+        <span class="stop-tag ${stop.warn ? "warn" : ""}">${esc(stop.tag)}</span>
+      </div>
+      <div class="stop-name">${esc(stop.name)}</div>
+      <div class="stop-note">${esc(stop.note)}</div>
+    `;
+    const pinBtn = document.createElement("button");
+    pinBtn.type = "button";
+    pinBtn.className = "map-pin-btn";
+    pinBtn.setAttribute("aria-label", stop.name + " 지도에서 보기");
+    pinBtn.innerHTML = PIN_SVG;
+    pinBtn.addEventListener("click", e => {
+      e.stopPropagation();
+      selectStop(stop.id, { pan: true, openPopup: true });
+    });
+
+    row.addEventListener("click", () => selectStop(stop.id, { pan: true, openPopup: true }));
+
+    row.appendChild(chk);
+    row.appendChild(main);
+    row.appendChild(pinBtn);
+    list.appendChild(row);
+  });
+  return list;
+}
+
+function routeButton(day, compact) {
+  const a = document.createElement("a");
+  a.className = compact ? "all-route-mini" : "day-route-btn";
+  a.href = dayRouteUrl(day);
+  a.target = "_blank";
+  a.rel = "noopener";
+  a.innerHTML = compact ? "동선 전체 보기" : `${ROUTE_SVG}<span>이 날 전체 동선 Google 지도에서 보기</span>`;
+  return a;
+}
+
+function renderSchedule() {
+  const card = document.getElementById("scheduleCard");
+  card.innerHTML = "";
+  if (activeTab === "all") { renderAll(card); return; }
+  const day = dayById(activeTab) || DAYS[0];
+
+  if (day.id === "prep") { renderPrep(card, day); return; }
+
+  const head = document.createElement("div");
+  head.className = "section-head";
+  head.innerHTML = `<h2 class="section-title">${esc(day.title)}</h2><p class="section-sub">${esc(day.sub)}</p>`;
+  card.appendChild(head);
+  card.appendChild(routeButton(day, false));
+  card.appendChild(stopList(day));
+}
+
+function renderAll(card) {
+  const totalStops = DAYS.filter(d => d.stops).reduce((n, d) => n + d.stops.length, 0);
+  const head = document.createElement("div");
+  head.className = "section-head";
+  head.innerHTML = `<h2 class="section-title">전체 일정 한눈에 보기</h2><p class="section-sub">4일 · ${totalStops}개 장소 · 일차별 색으로 구분했어요</p>`;
+  card.appendChild(head);
+
+  DAYS.filter(d => d.stops).forEach(day => {
+    const block = document.createElement("div");
+    block.className = "all-day";
+    const h = document.createElement("div");
+    h.className = "all-day-head";
+    h.innerHTML = `<span class="day-dot" style="--c:${DAY_COLORS[day.id]}"></span><h3 class="section-title">${esc(day.label)} · ${esc(day.title)}</h3>`;
+    h.appendChild(routeButton(day, true));
+    block.appendChild(h);
+    block.appendChild(stopList(day));
+    card.appendChild(block);
+  });
+}
+
+function renderPrep(card, day) {
+  const preps = day.preps;
+  const doneCount = preps.filter(p => isDone(p.id)).length;
+  const head = document.createElement("div");
+  head.className = "section-head";
+  head.innerHTML = `<h2 class="section-title">${esc(day.title)}</h2><p class="section-sub">${esc(day.sub)}</p><p class="prep-progress">준비물 ${doneCount} / ${preps.length} 완료</p>`;
+  card.appendChild(head);
+
+  const list = document.createElement("div");
+  list.className = "prep-list";
+  preps.forEach(p => {
+    const done = isDone(p.id);
+    const item = document.createElement("div");
+    item.className = "prep-item" + (done ? " is-done" : "");
+    item.innerHTML = `
+      <button type="button" class="check-btn ${done ? "done" : ""}" aria-label="${esc(p.title)} 체크">${CHECK_SVG}</button>
+      <div class="prep-text">
+        <div class="prep-title">${esc(p.title)}</div>
+        <div class="prep-desc">${esc(p.desc)}</div>
+      </div>
+    `;
+    item.addEventListener("click", () => toggleDone(p.id));
+    list.appendChild(item);
+  });
+  card.appendChild(list);
+}
+
+/* ── Init ──────────────────────────────── */
+renderTabs();
+renderMapHeader();
+renderSchedule();
+updateProgress();
+renderMap();
+
+{
+  const initDay = dayById(activeTab);
+  if (initDay && initDay.stops && initDay.stops.length) {
+    selectStop(initDay.stops[0].id, { openPopup: true });
+  }
+}
+setTimeout(() => map.invalidateSize(), 120);
+window.addEventListener("load", () => map.invalidateSize());
+</script>
+</body>
+</html>
